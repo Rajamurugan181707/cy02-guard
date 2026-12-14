@@ -13,3 +13,9 @@ addEventListener("click", e => {
   root.style.scrollBehavior = "auto"; // jump behind the wipe instead of scrolling under it
   document.startViewTransition(() => target.scrollIntoView()).finished.finally(() => { root.style.scrollBehavior = ""; });
 });
+
+// past the intro, the background effects step back so the text is easy to read
+addEventListener("scroll", () => {
+  const view = document.getElementById("console");
+  if (view) document.documentElement.classList.toggle("reading", view.getBoundingClientRect().top < innerHeight / 2);
+}, { passive: true });

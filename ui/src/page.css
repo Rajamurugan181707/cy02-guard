@@ -12,3 +12,24 @@
 @keyframes turn-in{from{opacity:0;transform:rotateY(-38deg) translateX(-60px)}}
 @keyframes swing{from{opacity:0;transform:perspective(1000px) rotateX(24deg) translateY(40px)}}
 @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*),#root{animation:none!important}}
+
+/* calm console: no moving background, cursor light, colour drift or panel swings */
+.aurora,.floor,.fluid,.backdrop,.cursorlight,.progress{transition:opacity .6s,visibility .6s}
+.reading .aurora,.reading .floor,.reading .fluid,.reading .backdrop,.reading .cursorlight,.reading .progress{opacity:0!important;visibility:hidden}
+:root.reading{animation:none}
+.reading body::before{filter:none}
+#console form,#console section,#console .stats{animation:none!important}
+#console .primary::after{display:none}
+
+/* type */
+body,input,select,textarea,button{font-family:Manrope,"Segoe UI",system-ui,sans-serif}
+h1,h2,.logo strong{font-family:Cinzel,Georgia,serif;letter-spacing:.02em}
+#root h1{font-size:clamp(30px,4.6vw,52px);font-weight:700;line-height:1.15}
+#root h2{font-size:21px;font-weight:700}
+#root .chapters h2{font-size:30px}
+h1,h2{background:linear-gradient(100deg,#fff 20%,#f2c46d 80%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo strong{font-size:24px}
+.stats dd{font-size:32px}
+p,li,label{line-height:1.65}
+.stats dd,h1,h2{font-variant-numeric:lining-nums}
+#root h1,.logo strong{font-family:"Cinzel Decorative",Cinzel,Georgia,serif}
