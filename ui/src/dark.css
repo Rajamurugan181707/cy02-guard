@@ -6,3 +6,4 @@ body::before{background:linear-gradient(160deg,#02110e,#073b33 48%,#140f2e)}
 .lab li{display:flex;justify-content:space-between;gap:12px;padding:8px 0}
 .lab b{flex:none}
 .score{margin-top:12px;font-weight:700;color:var(--fg)}
+.brain{display:none}
