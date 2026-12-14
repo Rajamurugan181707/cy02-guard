@@ -1,0 +1,1 @@
+{"name":"gatekeeper-ui","private":true,"type":"module","scripts":{"build":"vite build"},"dependencies":{"@paper-design/shaders-react":"0.0.82","@react-three/fiber":"^9.8.2","liquid-glass-react":"^1.1.1","react":"19.2","react-dom":"19.2","three":"^0.187.0"},"devDependencies":{"@vitejs/plugin-react":"^6.3.1","vite":"^8.4.3"}}

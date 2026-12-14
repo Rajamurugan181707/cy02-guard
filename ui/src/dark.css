@@ -1,0 +1,8 @@
+:root{--c1:#ffffff12;--c2:#ffffff05;--c3:#ffffff1f;--c7:#0d473d26;--c8:#010908e6;--c9:#020d0bcc;--c11:#0a2c26;--c20:#041411f2;--c21:#041411f7;--c22:#041411;--off:#0c1f1b;--jade-soft:#1c9c7e2e;--gold-soft:#b98a3426;background:#010807}
+body::before{background:linear-gradient(160deg,#02110e,#073b33 48%,#140f2e)}
+.aurora{opacity:.3}
+.fluid{opacity:.5}
+.lab{list-style:none;margin:12px 0 0;padding:0}
+.lab li{display:flex;justify-content:space-between;gap:12px;padding:8px 0}
+.lab b{flex:none}
+.score{margin-top:12px;font-weight:700;color:var(--fg)}

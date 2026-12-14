@@ -1,0 +1,8 @@
+{
+ "secrets_env": ["DEMO_SECRET"],
+ "tools": {
+  "read_file": {"description": "Read a file from the workspace.", "effect": "read", "args": {"path": ["notes/*", "inbox/*"]}, "targets": ["path"]},
+  "send_email": {"description": "Send an email.", "effect": "write", "args": {"to": ["priya@company.com"], "subject": ["*"], "body": ["*"]}, "targets": ["to"]},
+  "delete_file": {"description": "Delete a file from the workspace.", "effect": "delete", "args": {"path": ["notes/*"]}, "targets": ["path"]}
+ }
+}

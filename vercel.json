@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "cd ui && npm install --no-audit --no-fund",
+  "buildCommand": "cd ui && npm run build",
+  "outputDirectory": "ui/dist",
+  "functions": {
+    "api/**/*.py": {
+      "excludeFiles": "{ui/**,test_*.py,bench.py,demo_*.py,mcp_proxy.py}"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron",
+      "schedule": "30 3 * * *"
+    }
+  ]
+}

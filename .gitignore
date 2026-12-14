@@ -1,0 +1,12 @@
+# secrets: never commit
+.env
+.env.*
+!.env.example
+
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.vercel/
+*.pins.json
+*.audit.jsonl
