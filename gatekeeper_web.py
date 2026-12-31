@@ -136,6 +136,7 @@ def _run_from_state(state: dict, approval: bool | None = None) -> tuple[str, lis
 
 
 def start_run(task: str, contract: dict, guarded: bool = True) -> dict:
+    task = task[:2000]  # long input makes the pattern matching in agent.py very slow
     initial_state = {
         "task": task,
         "contract": contract,
