@@ -7,6 +7,7 @@ import hmac
 import json
 import os
 import secrets
+import time
 from http.server import BaseHTTPRequestHandler
 
 import agent
@@ -16,13 +17,32 @@ CHECKS: dict[str, Session] = {}
 MAX_BODY_BYTES = 65536
 
 
+# No public fallback: an explicit secret, else one derived from the private model key, else random per process.
+_RANDOM_KEY = secrets.token_bytes(32)
+
+
 def _signing_key() -> bytes:
-    secret = (
-        os.environ.get("GATEKEEPER_TOKEN_SECRET")
-        or os.environ.get("VERCEL_DEPLOYMENT_ID")
-        or "gatekeeper-vercel-demo-signing-key"
-    )
-    return secret.encode("utf-8")
+    for name in ("GATEKEEPER_TOKEN_SECRET", "GEMINI_API_KEY", "ANTHROPIC_API_KEY"):
+        if os.environ.get(name):
+            return hashlib.sha256(b"gatekeeper-run-token:" + os.environ[name].encode("utf-8")).digest()
+    return _RANDOM_KEY
+
+
+# shortcut: counted per server instance; use a shared store if the model quota still gets drained.
+_HITS: dict[str, list[float]] = {}
+PER_VISITOR, PER_INSTANCE = 10, 30  # model runs per minute
+
+
+def allow_run(visitor: str, now: float | None = None) -> bool:
+    now = time.monotonic() if now is None else now
+    for key in list(_HITS):
+        _HITS[key] = [t for t in _HITS[key] if now - t < 60]
+        if not _HITS[key]:
+            del _HITS[key]
+    if len(_HITS.get(visitor, [])) >= PER_VISITOR or sum(map(len, _HITS.values())) >= PER_INSTANCE:
+        return False
+    _HITS.setdefault(visitor, []).append(now)
+    return True
 
 
 def _encode_state(state: dict) -> str:
@@ -166,6 +186,12 @@ class JsonHandler(BaseHTTPRequestHandler):
         host = self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or ""
         origin_host = origin.split("//", 1)[-1].split("/", 1)[0]
         return bool(host) and origin_host == host
+
+    def within_limit(self) -> bool:
+        if allow_run(self.headers.get("X-Forwarded-For") or self.client_address[0]):
+            return True
+        self.reply(429, {"error": "too many runs, try again in a minute"})
+        return False
 
     def read_json_body(self) -> dict | None:
         ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()

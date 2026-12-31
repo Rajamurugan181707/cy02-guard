@@ -10,7 +10,7 @@ from gatekeeper_web import JsonHandler, start_run
 class handler(JsonHandler):
     def do_POST(self):
         body = self.read_json_body()
-        if body is None:
+        if body is None or not self.within_limit():
             return
         try:
             result = start_run(
