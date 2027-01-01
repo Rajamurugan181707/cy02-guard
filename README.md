@@ -18,6 +18,9 @@ Try it in Claude Code with the fake demo tools (run in PowerShell from this fold
 
 Remove it again with `claude mcp remove gatekeeper`.
 
+## Hosted access code
+On Vercel the real model runs only for requests carrying `ACCESS_CODE`; everyone else gets the scripted agent. Set `ACCESS_CODE` (long) in the project settings and redeploy. The daily cron uses the model only if `CRON_SECRET` is set.
+
 ## policy.json
 - `tools`: only these are shown to the agent.
   - `effect`: `read` (allowed), `write` (asks once the agent has read tool output), `delete` (always asks; the default).

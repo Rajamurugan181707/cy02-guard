@@ -5,9 +5,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import agent
-from gatekeeper_web import JsonHandler
+from gatekeeper_web import SCRIPTED, JsonHandler, may_use_model
 
 
 class handler(JsonHandler):
     def do_GET(self):
-        self.reply(200, {"brain": agent.brain_name()})
+        # the code is not checked here, so this cannot be used to guess it
+        locked = not may_use_model(None)
+        self.reply(200, {"brain": SCRIPTED if locked else agent.brain_name(), "locked": locked})

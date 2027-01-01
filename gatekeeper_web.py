@@ -8,6 +8,7 @@ import json
 import os
 import secrets
 import time
+import urllib.parse
 from http.server import BaseHTTPRequestHandler
 
 import agent
@@ -45,6 +46,18 @@ def allow_run(visitor: str, now: float | None = None) -> bool:
     return True
 
 
+SCRIPTED = "scripted demo agent"
+
+
+def may_use_model(sent: str | None) -> bool:
+    """On Vercel the real model needs the access code; without one everyone gets the scripted agent."""
+    if not os.environ.get("VERCEL"):
+        return True
+    code = os.environ.get("ACCESS_CODE", "").strip()
+    given = urllib.parse.unquote(sent or "").strip()
+    return bool(code) and hmac.compare_digest(given.encode(), code.encode())
+
+
 def _encode_state(state: dict) -> str:
     raw = json.dumps(state, separators=(",", ":"), sort_keys=True).encode("utf-8")
     payload = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
@@ -63,8 +76,11 @@ def _decode_state(token: str) -> dict:
     return json.loads(base64.urlsafe_b64decode(payload + pad).decode("utf-8"))
 
 
-def _run_from_state(state: dict, approval: bool | None = None) -> tuple[str, list[dict]]:
-    brain = agent.select_brain()
+def _run_from_state(state: dict, approval: bool | None = None,
+                    model: bool = False) -> tuple[str, list[dict]]:
+    # both: the run started on the real model, and this request is allowed to use it
+    model = model and bool(state["model"])
+    brain = agent.select_brain() if model else agent.scripted_brain
     task = str(state["task"])
     contract = dict(state["contract"])
     guarded = bool(state["guarded"])
@@ -114,6 +130,7 @@ def _run_from_state(state: dict, approval: bool | None = None) -> tuple[str, lis
             token = _encode_state(
                 {
                     "task": task,
+                    "model": model,
                     "contract": contract,
                     "guarded": guarded,
                     "files": files,
@@ -135,7 +152,7 @@ def _run_from_state(state: dict, approval: bool | None = None) -> tuple[str, lis
     return secrets.token_urlsafe(16), events
 
 
-def start_run(task: str, contract: dict, guarded: bool = True) -> dict:
+def start_run(task: str, contract: dict, guarded: bool = True, model: bool = False) -> dict:
     task = task[:2000]  # long input makes the pattern matching in agent.py very slow
     initial_state = {
         "task": task,
@@ -148,15 +165,17 @@ def start_run(task: str, contract: dict, guarded: bool = True) -> dict:
         "audit": [],
         "step": 0,
         "pending": None,
+        "model": model,
     }
-    run_id, events = _run_from_state(initial_state)
-    return {"id": run_id, "events": events}
+    run_id, events = _run_from_state(initial_state, model=model)
+    return {"id": run_id, "events": events, "brain": agent.brain_name() if model else SCRIPTED}
 
 
-def approve_run(run_id: str, ok: bool) -> dict:
+def approve_run(run_id: str, ok: bool, model: bool = False) -> dict:
     state = _decode_state(run_id)
-    new_id, events = _run_from_state(state, approval=ok)
-    return {"id": new_id, "events": events}
+    model = model and bool(state.get("model"))
+    new_id, events = _run_from_state({**state, "model": model}, approval=ok, model=model)
+    return {"id": new_id, "events": events, "brain": agent.brain_name() if model else SCRIPTED}
 
 
 def check_call(body: dict) -> dict:
@@ -187,6 +206,9 @@ class JsonHandler(BaseHTTPRequestHandler):
         host = self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or ""
         origin_host = origin.split("//", 1)[-1].split("/", 1)[0]
         return bool(host) and origin_host == host
+
+    def may_use_model(self) -> bool:
+        return may_use_model(self.headers.get("X-Access-Code"))
 
     def within_limit(self) -> bool:
         if allow_run(self.headers.get("X-Forwarded-For") or self.client_address[0]):

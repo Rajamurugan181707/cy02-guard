@@ -17,6 +17,7 @@ class handler(JsonHandler):
                 str(body["task"]),
                 dict(body["contract"]),
                 body.get("guarded") is not False,
+                self.may_use_model(),
             )
             self.reply(200, result)
         except (KeyError, ValueError, TypeError, AttributeError):

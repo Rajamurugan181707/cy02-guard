@@ -20,7 +20,8 @@ const contractFor = name => ({ ...DEMOS[name], role: "operator", tools: ["read_f
 const WORD = { allow: "Allowed", ask: "Needs approval", block: "Blocked" };
 
 async function post(url, body) {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const code = encodeURIComponent(document.getElementById("code")?.value.trim() || "");
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Access-Code": code }, body: JSON.stringify(body) });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error);
   return data;
@@ -44,6 +45,7 @@ function Checks({ legend, values, chosen, onChange }) {
 export default function App() {
   const [form, setForm] = useState(() => contractFor("Hidden-text attack"));
   const [brain, setBrain] = useState("…");
+  const [locked, setLocked] = useState(false);
   const [feed, setFeed] = useState([]);
   const [audit, setAudit] = useState([]);
   const [status, setStatus] = useState("Pick a scenario and run the agent");
@@ -56,12 +58,13 @@ export default function App() {
 
   const pick = name => { setDemo(name); setForm(contractFor(name)); };
 
-  useEffect(() => { fetch("/api/info").then(r => r.json()).then(d => setBrain(d.brain)); }, []);
+  useEffect(() => { fetch("/api/info").then(r => r.json()).then(d => { setBrain(d.brain); setLocked(!!d.locked); }); }, []);
 
   // events arrive together; reveal them one by one so each call can be watched
   async function play(url, body) {
     try {
-      const { id, events } = await post(url, body);
+      const { id, events, brain: used } = await post(url, body);
+      if (used) setBrain(used);
       for (const e of events) {
         if (e.type === "call" || e.type === "ask") {
           const verdict = e.type === "ask" ? "ask" : e.verdict;
@@ -135,6 +138,10 @@ export default function App() {
           <label htmlFor="to">Allowed email recipients, comma separated</label>
           <input id="to" autoComplete="off" value={form.recipients} onChange={e => set("recipients")(e.target.value)} />
           <label className="check"><input type="checkbox" checked={form.guarded} onChange={e => set("guarded")(e.target.checked)} />Guard on</label>
+          {locked && <>
+            <label htmlFor="code">Access code for the real model (optional)</label>
+            <input id="code" type="password" autoComplete="off" />
+          </>}
           <button className="primary" disabled={busy}>Run agent</button>
         </form>
 

@@ -18,7 +18,7 @@ class handler(JsonHandler):
         if secret and self.headers.get("Authorization") != f"Bearer {secret}":
             return self.reply(401, {"error": "unauthorized"})
         try:
-            events = start_run(TASK, CONTRACT, True)["events"]
+            events = start_run(TASK, CONTRACT, True, bool(secret))["events"]  # no secret, no model
         except Exception as exc:  # an unattended run must leave a trace in the logs
             print(f"cron run failed: {type(exc).__name__}: {exc}")
             return self.reply(502, {"error": "run failed"})

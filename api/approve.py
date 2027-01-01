@@ -13,7 +13,7 @@ class handler(JsonHandler):
         if body is None or not self.within_limit():
             return
         try:
-            result = approve_run(body["id"], body.get("ok") is True)
+            result = approve_run(body["id"], body.get("ok") is True, self.may_use_model())
             self.reply(200, result)
         except (KeyError, ValueError, TypeError, AttributeError):
             self.reply(400, {"error": "bad request"})

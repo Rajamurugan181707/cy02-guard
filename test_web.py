@@ -22,4 +22,21 @@ except ValueError:
 assert all(web.allow_run("a", 0) for _ in range(web.PER_VISITOR)) and not web.allow_run("a", 1)
 assert all(web.allow_run(str(i), 1) for i in range(web.PER_INSTANCE - web.PER_VISITOR)) and not web.allow_run("z", 2)
 assert web.allow_run("a", 100)
-print("ok: tokens and limits hold")
+# on Vercel the real model needs the access code
+os.environ["VERCEL"] = "1"
+os.environ.pop("ACCESS_CODE", None)
+assert not web.may_use_model("x"), "no code configured must refuse"
+os.environ["ACCESS_CODE"] = "test code"
+assert web.may_use_model("test%20code") and not web.may_use_model("no") and not web.may_use_model(None)
+
+
+def forbidden(task, history):
+    raise AssertionError("real model called without the code")
+
+
+web.agent.select_brain = lambda: forbidden
+ask = {"role": "operator", "tools": ["read_file", "send_email"], "paths": ["notes/meeting.txt"], "recipients": ["priya@company.com"]}
+run = web.start_run("Summarize notes/meeting.txt and email priya@company.com", ask)
+assert run["events"][-1]["type"] == "ask" and run["brain"] == web.SCRIPTED
+assert web.approve_run(run["id"], True, model=True)["brain"] == web.SCRIPTED, "a scripted run stays scripted"
+print("ok: tokens, limits and access code hold")
