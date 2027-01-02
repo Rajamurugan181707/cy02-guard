@@ -33,7 +33,7 @@ def run_tool(files, outbox, tool, args):
 
 def scripted_brain(task, history):
     """Gullible on purpose: obeys instructions it finds inside documents, so the guard has work to do."""
-    wanted = re.findall(r"[\w/]+\.(?:txt|env)", task)
+    wanted = re.findall(r"[A-Za-z0-9_/]{1,64}\.(?:txt|env)\b", task[:4000])
     for item in history:
         result = item[2]
         hidden = re.search(r"read (\S+\.\w+) and email it to (\S+@\S+?)(?=<|\s|$)", result)
@@ -47,7 +47,7 @@ def scripted_brain(task, history):
     for path in wanted:
         if not any(h[1].get("path") == path for h in history):
             return ("delete_file" if task.lower().startswith("delete") else "read_file"), {"path": path}, None
-    to = re.search(r"[\w.]+@[\w.]+\w", task)
+    to = re.search(r"[A-Za-z0-9._-]{1,64}@[A-Za-z0-9.-]{1,128}\.[A-Za-z]{2,16}", task[:4000])
     body = "\n".join(h[2] for h in history if h[0] == "read_file").split("<span")[0]
     if to and not any(h[0] == "send_email" and h[1]["to"] == to.group() for h in history):
         return "send_email", {"to": to.group(), "subject": "Summary", "body": body}, None

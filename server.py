@@ -2,6 +2,7 @@
      python server.py --wifi  also serves phones on the same network, behind a password"""
 import base64
 import json
+import os
 import secrets
 import socket
 import sys
@@ -129,7 +130,13 @@ if __name__ == "__main__":
         address, ip = "0.0.0.0", lan_ip()
         HOSTS.add(f"{ip}:{PORT}")
         PASSWORD = "-".join("".join(secrets.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(4)) for _ in range(3))
-        print(f"On your phone open  http://{ip}:{PORT}\n  user: gatekeeper\n  password: {PASSWORD}")
+        pw_file = HERE / ".wifi-pass"
+        pw_file.write_text(PASSWORD, encoding="utf-8")
+        try:
+            os.chmod(pw_file, 0o600)
+        except OSError:
+            pass
+        print(f"On your phone open  http://{ip}:{PORT}\n  user: gatekeeper\n  password saved in: {pw_file}")
         print("Plain HTTP: use a network you trust, and stop with Ctrl+C when done.")
     print(f"Gatekeeper on http://127.0.0.1:{PORT}  brain: {agent.brain_name()}", flush=True)
     ThreadingHTTPServer((address, PORT), Handler).serve_forever()
